@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function esEquipo() {
+      return request.auth != null && request.auth.token.email != null
+        && request.auth.token.email.lower() in __EMAILS__;
+    }
+    function titular() {
+      return request.auth != null && request.auth.uid == "__RENZO__";
+    }
+    function editor() {
+      return esEquipo() && request.auth.uid in ["__RENZO__", "__MARIO__", "__MARCO__"];
+    }
+    match /materiales/{id} {
+      allow read, create: if esEquipo();
+      allow update: if editor() || (esEquipo() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["und"]));
+      allow delete: if titular();
+    }
+    match /kardex_movimientos/{id} {
+      allow read, create: if esEquipo();
+      allow update, delete: if editor();
+    }
+    match /cargos_dsam/{id} {
+      allow read, create: if esEquipo();
+      allow update: if titular() || (editor() && resource.data.estado == "EMITIDO"
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.estado in ["EMITIDO","ANULADO"]);
+      allow delete: if titular();
+    }
+    match /kardex_config/{id} {
+      allow read: if esEquipo();
+      allow write: if titular();
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

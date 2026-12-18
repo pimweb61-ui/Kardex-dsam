@@ -1,0 +1,17 @@
+/web/verificar-pwa/
+*.private.*
+.env
+.env.*
+*.log
+*.pem
+*.key
+*.p12
+*.xlsx
+*.csv
+*.zip
+*[Rr]espaldo*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+__pycache__/
+node_modules/
+.firebase/

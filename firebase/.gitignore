@@ -1,0 +1,6 @@
+public/
+.firebaserc.local
+.firebase/
+firebase-debug*.log
+*.private.*
+firestore.rules

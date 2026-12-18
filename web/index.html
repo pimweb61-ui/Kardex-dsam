@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#bd171f">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Kardex de Inventario - Materiales DSAM · Local</title>
+  <link rel="stylesheet" href="assets/index-C8J_cIw9.css">
+  <link rel="stylesheet" href="minem.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <script defer src="cargos.js"></script>
+  <script defer src="assets/index-TwvF_rLQ.js"></script>
+  <script defer src="local.js"></script>
+</head>
+<body>
+  <div id="pwa-bar" hidden><button type="button" class="btn btn-outline" id="install-kardex">Instalar Kardex DSAM</button></div>
+  <div id="root"></div>
+  <dialog id="receipt" aria-label="Vista previa del cargo">
+    <div class="receipt-actions">
+      <button id="back" class="btn btn-outline">Volver</button>
+      <button id="edit-receipt" class="btn btn-outline" hidden>Editar cargo</button>
+      <button id="print" class="btn btn-dark">Imprimir / Guardar PDF</button>
+    </div>
+    <article></article>
+  </dialog>
+</body>
+</html>
