@@ -9,7 +9,7 @@ function InstitutionHeader() {
 
 function sampleMaterials() {
   return [
-    ["MORRALES PIM", 2, 125], ["POLOS PIM", 2, 160], ["BOLSAS TIMDS", 2, 40],
+    ["MORRALES PIM", 2, 125], ["POLOS PIM", 2, 150], ["BOLSAS TIMDS", 2, 40],
     ["BOLSAS MUJERES M.", 2, 25], ["MEMORIA ANUAL 2024", 0, 90],
     ["MEMORIA ANUAL 2023", 0, 38], ["BLOCKS PIM", 1, 350], ["CUBOS DE MINERALES", 2, 280],
     ["BROCHURE PIM 2025", 0, 460], ["TARJETAS MUJERES M.", 0, 210],
@@ -20,6 +20,14 @@ function sampleMaterials() {
 
 function sampleState() {
   let data = wm();
+  const polos=data.materiales.find(mat=>mat.id===2);
+  const incoming=new Date(Date.now()-6*86400000);
+  const opening=new Date(Date.now()-10*86400000);
+  Object.assign(polos,{und:450,lote:"Año 2025",ubicacion:"Almacén MINEM",
+    alta:{timestamp:opening.getTime(),dateStr:Wo(opening),usuario:"Prueba local"}});
+  data.movimientos.push({id:Qc(),timestamp:incoming.getTime(),dateStr:Wo(incoming),materialId:2,
+    materialName:polos.name,type:"INGRESO",qty:300,prevStock:150,newStock:450,note:"Recepción de polos PIM",
+    lote:"PIM-02",mes:incoming.getFullYear()+"-"+String(incoming.getMonth()+1).padStart(2,"0"),ubicacion:"Yanacotao",usuario:"Prueba local"});
   const examples = [
     ["Taller de integración minera", [[3, 5], [2, 10]]],
     ["Capacitación regional", [[1, 10], [7, 20]]],
@@ -31,7 +39,7 @@ function sampleState() {
     const numero = index + 2;
     const id = cy(year, numero);
     const items = rows.map(([materialId, qty]) => ({
-      materialId, qty, lote:"Año 2025",
+      materialId, qty, lote:"Año 2025",ubicacion:materialId===2?"Almacén MINEM":pendingPlace,
       materialName:data.materiales.find(m => m.id === materialId).name
     }));
     const cargo = {id, numero, anio:year, timestamp:date.getTime(),
@@ -46,12 +54,13 @@ function sampleState() {
       material.und -= item.qty;
       data.movimientos.unshift({
         id:movId, cargoId:id, timestamp:cargo.timestamp+i, dateStr:Wo(date),
-        materialId:material.id, materialName:material.name, qty:item.qty, type:"EGRESO",
+        materialId:material.id, materialName:material.name, qty:item.qty, type:"EGRESO", ...lotInfo(item),
         prevStock, newStock:material.und, note:id+" – "+motivo, usuario:cargo.usuario
       });
     });
     data.cargos.unshift(cargo);
   });
+  polos.ubicaciones=[{nombre:"Yanacotao",und:300},{nombre:"Almacén MINEM",und:100}];
   return data;
 }
 
@@ -73,16 +82,16 @@ function lotFor(month) {
 
 function lotInfo(row) {
   const mes = validMonth(row.mes) ? row.mes : "";
-  return {lote:String(row.lote ?? "").trim() || lotFor(mes), mes};
+  return {lote:String(row.lote ?? "").trim() || lotFor(mes), mes, ...(placeText(row.ubicacion)?{ubicacion:placeText(row.ubicacion)}:{})};
 }
 
-function LotFields({month, setMonth, fixed=false}) {
+function LotFields({month, setMonth, fixed=false, lot, setLot, hideMonth=false}) {
   const el = R.createElement;
   return el("div", {className:"grid-2 lot-fields"},
     el("div", {className:"field-group"},
-      el("label", {htmlFor:"lotCode"}, "Lote (automático)"),
-      el("input", {id:"lotCode", className:"form-input", readOnly:true, value:lotFor(month)})),
-    el("div", {className:"field-group"},
+      el("label", {htmlFor:"lotCode"}, "Lote"),
+      el("input", {id:"lotCode", className:"form-input", maxLength:80, placeholder:"Escriba el lote", value:lot??(hideMonth?"":lotFor(month)),onChange:e=>setLot(e.target.value)})),
+    !hideMonth&&el("div", {className:"field-group"},
       el("label", {htmlFor:"lotMonth"}, "Mes de ingreso"),
       el("input", {id:"lotMonth", className:"form-input", type:"month", min:"1000-01",
         max:"9999-12", required:true, readOnly:fixed, value:month, placeholder:"AAAA-MM",
@@ -134,24 +143,21 @@ function LotSummary({lots}) {
 }
 
 function lotMatches(row, search) {
-  return [row.lote,row.mes,monthName(row.mes),row.mes?.slice(0,4)].join(" ").toLowerCase().includes(search);
+  return [row.ubicacion,row.lote,row.mes,monthName(row.mes),row.mes?.slice(0,4)].join(" ").toLowerCase().includes(search);
 }
 
 function defaultLot(lots) {
-  return lots?.length===1 ? lots[0] : {lote:"",mes:""};
+  return lots?.length===1 ? {lote:lots[0].lote,mes:lots[0].mes} : {lote:"",mes:""};
 }
 
 function CargoLot({item, lots, update}) {
   const el = R.createElement;
-  if (!lots?.length) return el("input",{className:"form-input","aria-label":"Lote",
-    placeholder:"Sin lote",value:item.lote,onChange:e=>update({lote:e.target.value,mes:""})});
-  const choices = [...lots];
-  let index = choices.findIndex(l=>l.lote===item.lote && l.mes===(item.mes||""));
-  if (index===-1 && item.lote) index = choices.push(lotInfo(item))-1;
-  return el("select",{className:"form-select","aria-label":"Lote",value:index<0?"":String(index),
-    required:true,onChange:e=>update(choices[Number(e.target.value)])},
-    el("option",{value:"",disabled:true},"Elegir lote"),
-    choices.map((l,i)=>el("option",{key:i,value:i},[l.lote,monthName(l.mes)].filter(Boolean).join(" · "))));
+  const id=R.useId();
+  return el(R.Fragment,null,el("input",{className:"form-input","aria-label":"Lote",
+    list:id,placeholder:"Escriba el lote",maxLength:80,value:item.lote||"",onChange:e=>{
+      const lote=e.target.value;
+      update({lote,mes:lots?.find(l=>l.lote===lote)?.mes||""});
+    }}),el("datalist",{id},lots?.map((row,i)=>el("option",{key:i,value:row.lote},monthName(row.mes)))));
 }
 
 function dpmLines(value) {
@@ -196,12 +202,12 @@ function reviseCargo(data, opened, draft) {
   }
   const catalog = new Map(data.materiales.map(m => [m.id,m]));
   const seen = new Set();
-  const updatedItems = items.map(({materialId, qty, lote, mes}) => {
+  const updatedItems = items.map(({materialId, qty, lote, mes, ubicacion}) => {
     const mat = catalog.get(materialId);
     if (!mat || !Number.isSafeInteger(qty) || qty <= 0) throw Error("Verifique el material y la cantidad.");
     if (seen.has(materialId)) throw Error("Combine las cantidades del mismo material.");
     seen.add(materialId);
-    return {materialId, materialName:mat.name, qty, ...lotInfo({lote,mes})};
+    return {materialId, materialName:mat.name, qty, ...lotInfo({lote,mes,ubicacion})};
   });
   const updatedRows = updatedItems.map((item,i) => {
     const prior = previous.get(item.materialId);
@@ -272,7 +278,7 @@ function showReceipt(cargo, edit) {
     const tr = add(body,"tr");
     add(tr,"td",index+1);
     const lot = [item.lote,monthName(item.mes)].filter(Boolean).join(" · ");
-    add(tr,"td",item.materialName + (lot ? " (Lote "+lot+")" : ""));
+    add(tr,"td",item.materialName + (lot ? " (Lote "+lot+")" : "") + (item.ubicacion?" · "+item.ubicacion:""));
     add(tr,"td",item.qty);
   });
   const dpm = add(doc,"div");

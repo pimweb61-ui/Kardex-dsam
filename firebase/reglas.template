@@ -14,12 +14,16 @@ service cloud.firestore {
     match /materiales/{id} {
       allow read, create: if esEquipo();
       allow update: if editor() || (esEquipo() &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["und"]));
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["lote"])
+        || (request.resource.data.und != resource.data.und
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["und","ubicaciones"]))));
       allow delete: if titular();
     }
     match /kardex_movimientos/{id} {
       allow read, create: if esEquipo();
-      allow update, delete: if editor();
+      allow update: if editor() || (esEquipo() && resource.data.type == "INGRESO"
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["lote"]));
+      allow delete: if editor();
     }
     match /cargos_dsam/{id} {
       allow read, create: if esEquipo();

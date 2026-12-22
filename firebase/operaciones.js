@@ -5,7 +5,7 @@ function reviseOperation(data,opened,form) {
   if(!Number.isSafeInteger(form.qty)||form.qty<1)throw Error("Cantidad inválida.");
   const material=data.materiales.find(m=>m.id===row.materialId);
   if(!material)throw Error("Material inexistente.");
-  const revised={...row,qty:form.qty,note:form.note.trim()};
+  const revised={...row,qty:form.qty,note:form.note.trim(),lote:(form.lote??row.lote??"").trim()||lotFor(row.mes)};
   const history=data.movimientos.filter(m=>m.materialId===material.id).map(m=>m.id===row.id?revised:m);
   const result=Ji(material.baseUnd,history);
   if(!result||!Number.isSafeInteger(result.und))throw Error("La modificación dejaría un saldo inválido.");
@@ -17,15 +17,16 @@ function OperationEditor({row,save,close}) {
   const el=R.createElement;
   const [qty,setQty]=R.useState(String(row.qty)),[note,setNote]=R.useState(row.note);
   const [busy,setBusy]=R.useState(false);
+  const [lot,setLot]=R.useState(row.lote||lotFor(row.mes));
   async function submit(ev){
     ev.preventDefault();
     setBusy(true);
-    try{if((await save(row,{qty:Number(qty),note})).ok)close()}finally{setBusy(false)}
+    try{if((await save(row,{qty:Number(qty),note,lote:lot})).ok)close()}finally{setBusy(false)}
   }
   return el(Ht,{titulo:"Editar "+(row.type==="INGRESO"?"ingreso":"salida"),onClose:close},
     el("form",{onSubmit:submit},
       el("p",{className:"field-mb"},row.materialName+" · "+row.dateStr),
-      row.mes&&el(LotFields,{month:row.mes,fixed:true}),
+      el(LotFields,{month:row.mes,fixed:true,lot,setLot,hideMonth:!row.mes}),
       el("label",{className:"field-group field-mb"},"Cantidad (UND)",
         el("input",{className:"form-input",type:"number",required:true,min:1,step:1,value:qty,onChange:e=>setQty(e.target.value)})),
       el("label",{className:"field-group field-mb"},"Documento / motivo / responsable",

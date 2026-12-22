@@ -25,7 +25,7 @@ cut('const yt=false','function _y(',firebase)
 sender=datos['equipo'][datos['indices']['mario']]['nombre']
 cut('const sm="Almacén DSAM"',',sy="CARGO-DSAM"','const sm='+literal(sender)+',ay=recipients.filter(n=>n!==sm).sort((a,b)=>a.localeCompare(b,"es"))')
 cut('const My="Prueba local"','function hm(','const My="inventario-base.xlsx",Py="inventario-base.xlsx#14212#25",Ay='+literal(datos['catalogo'])+',mu={fuente:My,version:Py,materiales:Ay},yl=mu.version,Dy=mu.fuente;')
-cut('const Sm="minem_dsam_local_prueba_v1"','function km(','const wm=()=>({materiales:hm(),movimientos:[],cargos:[]});')
+cut('const Sm="minem_dsam_local_ubicaciones_v2"','function km(','const wm=()=>({materiales:hm(),movimientos:[],cargos:[]});')
 cut('function Qy(','function Ji(','function Qy(){return {materiales:[],movimientos:[],cargos:[]}}')
 cut('const Xy=async()=>null;', 'const Yy=', '')
 cut('function S1(){','{toast:o,notificar:i}', 'function S1(){const[e,t]=R.useState(null),[n,r]=R.useState(false),l=canEdit(e),owner=e?.rol==="superadmin",')
@@ -54,7 +54,7 @@ const m=R.useCallback(async(next,kind,msg)=>{
  saving.current=true;
  try{
   const previous=x.current;
-  await S.current.save(previous,next);
+  await S.current.save(previous,syncPlaces(previous,next,kind));
   return Yy(msg)
  }catch(err){
   return K(err.code?"Firebase no confirmó el cambio. Revise los permisos y la conexión.":err.message)
@@ -108,7 +108,7 @@ sub('async function Ey(e,t){','async function Ey(e,t){if(previewOnly)throw Error
 sub('s.jsx(InstitutionHeader,{}),','s.jsx(InstitutionHeader,{}),previewOnly&&s.jsx("div",{className:"aviso-base",children:"Vista previa de solo lectura · Datos reales de Firebase. Los cambios no se guardan."}),')
 sub('s.jsx("p",{className:"login-sub",children:u?', 'previewOnly&&s.jsx("p",{className:"login-sub",children:"Vista previa de solo lectura"}),s.jsx("p",{className:"login-sub",children:u?')
 assert all(t not in s for t in ['sampleState','sampleMaterials','Prueba local','import.meta','minem_dsam_local'])
-helpers=read(web/'cargos.js')
+helpers=read(web/'cargos.js')+'\n'+read(web/'ubicaciones.js')
 helpers=helpers[:helpers.index('function sampleMaterials')]+helpers[helpers.index('function validMonth'):]
 helpers=helpers.replace("Prueba local · DSAM","Inventario DSAM").replace('"Prueba local"','"DSAM"')
 helpers=helpers.replace('note:"Alta de material · saldo inicial"', 'note:mat.alta.anulada?"Alta anulada · "+mat.alta.original+" UND":"Alta de material · saldo inicial"')
@@ -123,8 +123,8 @@ manifest.update(name='Kardex de Inventario DSAM',short_name='Kardex DSAM',descri
 emit('manifest.webmanifest',json.dumps(manifest,ensure_ascii=False,indent=2))
 html=read(web/'index.html').replace(' · Local','').replace("connect-src 'none';", "script-src 'self' https://www.gstatic.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com wss://*.googleapis.com; frame-src https://kardex-dsam-web.firebaseapp.com;")
 html=html.replace('<div id="root">','<div id="sdk-error" hidden role="alert">No se pudo conectar con Firebase. Verifique su conexión y recargue la página.</div><div id="root">')
-emit('index.html',html)
-emit('sw.js',read(web/'sw.js').replace('dsam-preview-v2','kardex-dsam-20261218-1').replace('caches.delete("dsam-preview-v1").then(()=>self.clients.claim())','self.clients.claim()'))
+emit('index.html',html.replace('  <script defer src="ubicaciones.js"></script>', ''))
+emit('sw.js',read(web/'sw.js').replace('"./ubicaciones.js", ', '').replace('dsam-preview-v3','kardex-dsam-20261218-1').replace('caches.delete("dsam-preview-v2").then(()=>self.clients.claim())','self.clients.claim()'))
 for name in [bundle,'cargos.js','local.js','sw.js']:
     subprocess.run(['node','--check',str(out/name)],check=True)
 from versionar import versionar
